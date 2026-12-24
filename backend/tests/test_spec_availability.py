@@ -95,6 +95,73 @@ def test_windows__availability__assistant(api):
     assert (r.status_code, r.json()["code"]) == (403, "FORBIDDEN")
 
 
+# ---- windows: bookable-only filtering ---------------------------------------------------------
+
+
+def _four_slots_two_taken(api) -> dict:
+    w = api.window(*THU)
+    for slot, assignment in zip(w["slots"][:2], ("hw-1", "hw-2"), strict=True):
+        assert api.book(BORIS, slot["id"], assignment).status_code == 201
+    return w
+
+
+def _windows(api, user: str, only_bookable: str | None = None) -> list[dict]:
+    url = "/api/windows?from=2026-12-01&to=2026-12-10"
+    if only_bookable is not None:
+        url += f"&onlyBookable={only_bookable}"
+    r = api.call("GET", url, user)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_windows__bookable_only__default_response_is_unchanged(api):
+    w = _four_slots_two_taken(api)
+    without = next(w0 for w0 in _windows(api, ANNA) if w0["id"] == w["id"])
+    disabled = next(w0 for w0 in _windows(api, ANNA, "false") if w0["id"] == w["id"])
+    assert len(without["slots"]) == 4
+    assert disabled == without
+
+
+def test_windows__bookable_only__only_bookable_slots_remain(api):
+    w = _four_slots_two_taken(api)
+    filtered = next(w0 for w0 in _windows(api, ANNA, "true") if w0["id"] == w["id"])
+    assert len(filtered["slots"]) == 2
+    assert all(s["bookable"] is True for s in filtered["slots"])
+
+
+def test_windows__bookable_only__too_late_free_slot_is_hidden(api):
+    w = api.window("2026-12-03T14:00:00Z", "2026-12-03T16:00:00Z")
+    late = api.slot_at(w, SLOT)
+    api.at("2026-12-03T12:00:01Z")
+    filtered = next(w0 for w0 in _windows(api, ANNA, "true") if w0["id"] == w["id"])
+    assert late not in {s["id"] for s in filtered["slots"]}
+    assert len(filtered["slots"]) == 7
+    assert all(s["bookable"] is True for s in filtered["slots"])
+
+
+def test_windows__bookable_only__no_show_limit_slots_are_hidden(api):
+    api.past_no_shows(ANNA, ["hw-1", "hw-2"])
+    w = api.window(*THU)
+    filtered = next(w0 for w0 in _windows(api, ANNA, "true") if w0["id"] == w["id"])
+    assert filtered["slots"] == []
+
+
+def test_windows__bookable_only__empty_window_is_retained(api):
+    w = api.window(*THU)
+    for slot, assignment in zip(w["slots"], ("hw-1", "hw-2", "hw-3", "lab-1"), strict=True):
+        assert api.book(BORIS, slot["id"], assignment).status_code == 201
+    filtered = next(w0 for w0 in _windows(api, ANNA, "true") if w0["id"] == w["id"])
+    assert filtered["id"] == w["id"]
+    assert filtered["slots"] == []
+
+
+@pytest.mark.parametrize("value", ["maybe", "null"])
+def test_windows__bookable_only__invalid_value(api, value):
+    r = api.call("GET", f"/api/windows?from=2026-12-01&to=2026-12-10&onlyBookable={value}", ANNA)
+    assert r.status_code == 422
+    assert r.json()["code"] == "VALIDATION_ERROR"
+
+
 # ---- booking: Cancellation availability flag -------------------------------------------------
 
 

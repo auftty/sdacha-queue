@@ -566,6 +566,14 @@ export interface operations {
                 from: string;
                 /** @example 2026-12-10 */
                 to: string;
+                /**
+                 * @description If `true`, each window's `slots` array contains only slots whose server-computed
+                 *     `bookable` is `true` for the current user (REG-QUEUE-2 §3.3–3.5). Only this array is
+                 *     filtered: every window remains in the response, including when its `slots` array is
+                 *     empty. If `false` or omitted, the response is unchanged. The `Window` and `Slot`
+                 *     response shapes do not change.
+                 */
+                onlyBookable?: boolean;
             };
             header?: never;
             path?: never;

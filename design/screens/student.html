@@ -11,8 +11,10 @@
 <!--
   The student screen. State on the mockup:
   server time 2026-12-03T10:30:00Z (13:30 MSK); user u-st-1 “Anna Smirnova”, noShowCount = 0.
-  The student picked the 15:30 slot and assignment hw-3 and pressed “Book” → POST /api/bookings answered
-  409 ASSIGNMENT_ALREADY_BOOKED (REG-QUEUE-2 §3.2): hw-3 already has booking b-17 at 17:00.
+  “Bookable only” is on: GET /api/windows?onlyBookable=true returned only the five bookable slots
+  of window w-1 and an empty slots list for window w-3. The student picked the 15:30 slot and
+  assignment hw-3 and pressed “Book” → POST /api/bookings answered 409 ASSIGNMENT_ALREADY_BOOKED
+  (REG-QUEUE-2 §3.2): hw-3 already has booking b-17 at 17:00.
   Data: the api/openapi.yaml examples (window w-1, 12:00–15:00Z, 15-minute slots, host u-as-1;
   booking b-17; assignments hw-3, lab-2; the window cancellation reason “The teacher is ill”).
 -->
@@ -50,32 +52,18 @@
           <h2 id="w1-title" class="window-header__date">Thu, 3 December</h2>
           <span class="window-header__time">15:00–18:00</span>
           <span class="window-header__meta">Hosted by Ilya Petrov · 15-minute slots</span>
-          <span class="window-header__stats">free 5 of 12</span>
+          <span class="window-header__stats">free 5 of 5</span>
         </div>
 
         <fieldset class="slot-grid">
           <legend class="visually-hidden">Slots of the 3 December window, 15:00–18:00</legend>
           <div class="slot-grid__items">
-            <label class="slot slot--closed"><input type="radio" name="slot" value="w-1-0000" disabled>
-              <span class="slot__face"><span class="slot__time">15:00</span><span class="slot__label"><svg aria-hidden="true"><use href="#i-lock"/></svg>Booking closed</span></span></label>
-            <label class="slot slot--mine"><input type="radio" name="slot" value="w-1-0100" disabled>
-              <span class="slot__face"><span class="slot__time">15:15</span><span class="slot__label"><svg aria-hidden="true"><use href="#i-check"/></svg>Yours: Lab 2</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-0200" checked aria-describedby="booking-error">
               <span class="slot__face"><span class="slot__time">15:30</span><span class="slot__label">Selected</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0300" disabled>
-              <span class="slot__face"><span class="slot__time">15:45</span><span class="slot__label">Taken</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0400" disabled>
-              <span class="slot__face"><span class="slot__time">16:00</span><span class="slot__label">Taken</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-0500">
               <span class="slot__face"><span class="slot__time">16:15</span><span class="slot__label">Free</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0600" disabled>
-              <span class="slot__face"><span class="slot__time">16:30</span><span class="slot__label">Taken</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-0700">
               <span class="slot__face"><span class="slot__time">16:45</span><span class="slot__label">Free</span></span></label>
-            <label class="slot slot--mine"><input type="radio" name="slot" value="w-1-0800" disabled>
-              <span class="slot__face"><span class="slot__time">17:00</span><span class="slot__label"><svg aria-hidden="true"><use href="#i-check"/></svg>Yours: HW-3</span></span></label>
-            <label class="slot slot--taken"><input type="radio" name="slot" value="w-1-0900" disabled>
-              <span class="slot__face"><span class="slot__time">17:15</span><span class="slot__label">Taken</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-1000">
               <span class="slot__face"><span class="slot__time">17:30</span><span class="slot__label">Free</span></span></label>
             <label class="slot slot--free"><input type="radio" name="slot" value="w-1-1100">
@@ -99,12 +87,31 @@
         </div>
         <p class="muted" style="margin-top:var(--space-3)">Reason: “The teacher is ill”. Bookings in this window are cancelled and do not count as no-shows.</p>
       </section>
+
+      <section class="panel" aria-labelledby="w3-title" data-od-id="window-w-3">
+        <div class="window-header">
+          <h2 id="w3-title" class="window-header__date">Mon, 7 December</h2>
+          <span class="window-header__time">10:00–11:00</span>
+          <span class="window-header__meta">Hosted by Maria Orlova · 15-minute slots</span>
+          <span class="window-header__stats">free 0 of 0</span>
+        </div>
+        <p class="muted" style="margin-top:var(--space-3)">No bookable slots in this window. Turn off “Bookable only” to see all slots.</p>
+      </section>
     </div>
 
     <!-- Right column: the booking form and my bookings -->
     <aside class="stack-lg" aria-label="Booking and my bookings">
       <form class="panel panel--raised stack" aria-labelledby="form-title" data-od-id="booking-form" onsubmit="return false">
         <h2 id="form-title" class="panel__title">New booking</h2>
+
+        <div>
+          <label class="btn btn--secondary btn--block">
+            <input id="bookable-only" type="checkbox" role="switch" checked aria-describedby="bookable-only-hint" style="width:var(--space-6);height:var(--space-6)">
+            Bookable only
+            <span class="small">On</span>
+          </label>
+          <p id="bookable-only-hint" class="small muted" style="margin-top:var(--space-1)">Show only slots you can book now.</p>
+        </div>
 
         <div class="banner banner--warn" role="alert" id="booking-error">
           <svg class="banner__icon" aria-hidden="true"><use href="#i-alert"/></svg>

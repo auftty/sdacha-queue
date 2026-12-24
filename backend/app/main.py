@@ -135,10 +135,11 @@ def create_app(store: Store | None = None, clock: Clock | None = None, *, demo: 
         response: Response,
         from_: date = Depends(_date_param("from")),
         to: date = Depends(_date_param("to")),
+        onlyBookable: bool = False,
         s: Service = Depends(svc),
         x_user_id: str | None = UserId,
     ):
-        return s.list_windows(x_user_id, from_, to, server_time(s, response))
+        return s.list_windows(x_user_id, from_, to, server_time(s, response), only_bookable=onlyBookable)
 
     @app.post("/api/windows", response_model=Window, status_code=201)
     def create_window(body: WindowCreate, s: Service = Depends(svc), x_user_id: str | None = UserId):
