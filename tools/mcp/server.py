@@ -33,6 +33,9 @@ SPECS_DIR = ROOT / "openspec" / "specs"
 CONTRACT = ROOT / "api" / "openapi.yaml"
 AGENTS = ROOT / "AGENTS.md"
 SKILL = ROOT / ".skills" / "rule-change" / "SKILL.md"
+PRD = ROOT / "docs" / "product" / "PRD.md"
+DECISIONS = ROOT / "docs" / "product" / "owner-decisions.md"
+STATE_MAP = ROOT / "design" / "state-map.md"
 
 
 def contract_version() -> str:
@@ -84,6 +87,13 @@ def resources() -> list[dict]:
             "description": "How to change a booking or cancellation rule: input, what to change, checks",
             "mimeType": "text/markdown",
         })
+    for uri, path, name, description in [
+        ("product://PRD", PRD, "Product requirements and open questions", "Product scope and unresolved decisions"),
+        ("product://owner-decisions", DECISIONS, "Owner decisions", "Approved D-NN decisions"),
+        ("design://state-map", STATE_MAP, "Design state map", "API state to component variant and text"),
+    ]:
+        if path.exists():
+            out.append({"uri": uri, "name": name, "description": description, "mimeType": "text/markdown"})
     return out
 
 
@@ -105,6 +115,10 @@ def read_resource(uri: str) -> tuple[str, str]:
         return AGENTS.read_text(encoding="utf-8"), "text/markdown"
     if uri == "skill://rule-change" and SKILL.exists():
         return SKILL.read_text(encoding="utf-8"), "text/markdown"
+    for resource_uri, path in [("product://PRD", PRD), ("product://owner-decisions", DECISIONS),
+                               ("design://state-map", STATE_MAP)]:
+        if uri == resource_uri and path.exists():
+            return path.read_text(encoding="utf-8"), "text/markdown"
     raise KeyError(f"unknown resource: {uri}")
 
 
@@ -158,9 +172,10 @@ def call_tool(name: str, args: dict) -> str:
 
         text = str(args.get("issue_text", ""))
         points = ai_context.cited_points(text)
-        if not points:
-            return "The text has no §N.M or D-NN references: name a reglament clause."
-        return ai_context.reg_excerpt(points)
+        decisions = ai_context.decision_points(text)
+        if not points and not decisions:
+            return "The text has no §N.M or D-NN references: name a reglament clause or an owner decision."
+        return ai_context.reg_excerpt(points) + ai_context.decision_excerpt(decisions)
 
     if name == "check_refs":
         proc = subprocess.run([sys.executable, str(ROOT / "tools" / "check_refs.py")],

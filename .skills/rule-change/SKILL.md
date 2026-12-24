@@ -23,6 +23,24 @@ checks:
 - If the clause is not in the reglament — stop and ask the owner. Interpreting the rule yourself is
   not allowed.
 
+## Decision gate for a new state
+
+If the requested behaviour is not covered by a clause of the active reglament or an existing owner
+ decision, stop before writing a requirement or code. Record the missing source and the questions for
+the owner; a new booking rule cannot be inferred from a user story. In particular, a temporary
+registration closure is a separate state from a cancelled window, a taken slot and a time/no-show
+refusal. It needs an explicit owner decision about:
+
+- who can close and reopen it, and whether either action is repeatable or concurrent;
+- what happens to existing active bookings, cancellation, attendance and the host schedule;
+- whether closure applies to a running or already-started window;
+- whether the reason is mandatory, who sees it, its length and whether it survives reopening;
+- the API state/error and the design text that distinguish it from every other unavailable state.
+
+Do not pick defaults for these questions. The proposal may describe the intended scenario and a
+state-transition matrix, but the spec delta and implementation wait for the owner decision or an
+approved reglament clause.
+
 ## Change
 
 - `backend/app/rules.py` — pure rule functions, no database and no clock;
@@ -42,7 +60,8 @@ checks:
 1. Take the reglament edition in force by metadata (`status: active`, `effective_from`), not by the
    highest number: `REG-QUEUE-3` is a draft.
 2. Write a given → when → then scenario into the OpenSpec change and cite the reglament clause or
-   the D-NN.
+   the D-NN. For a new visible state, include the state-transition matrix and a distinct row in
+   `design/state-map.md` before implementation.
 3. A new refusal code appeared — add it to the contract's `ErrorCode` with the clause it rests on.
    Order of edits: spec → contract → code.
 4. Fix the rule in `backend/app/rules.py`. One function decides, and both the POST and the

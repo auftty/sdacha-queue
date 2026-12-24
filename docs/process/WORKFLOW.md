@@ -17,15 +17,31 @@ on its own.
 
 ## The path of a task
 
+### The decision gate before specification
+
+A feature that changes an observable rule or state must first name its source: a clause of the
+active reglament or an owner decision. If the active reglament has no such clause, the issue is not
+ready for specification: it must be labelled `needs-reglament-change`, the owner must decide whether
+to amend the reglament, and unresolved questions must remain explicit. An agent must not invent a
+new permission, status, refusal code, reason lifetime or transition to make the scenario complete.
+
+For a new state, the issue and the OpenSpec proposal also carry a small state-transition matrix:
+actor, current state, action, next state, visible API data, refusal and what happens to existing
+bookings. This is the hand-off between product, specification, design and implementation; the
+reviewer checks that every row has a design state-map entry and a test scenario before code starts.
+
 1. **Issue.** The author files an issue using the `feature`, `bug` or `question` template. Machine:
-   `issue-triage` adds labels, checks whether "Given/When/Then" is present and whether the §N.M
-   references exist, and adds AI questions to the author (the answer must match a JSON schema).
-   Human: the author answers, the owner removes `needs-*` and takes the task into work.
+   `issue-triage` adds labels, checks whether "Given/When/Then" is present, checks §N.M and D-NN
+   references, and adds AI questions to the author (the answer must match a JSON schema). Human:
+   the author answers, the owner resolves `needs-*` labels and takes the task into work.
 2. **Specification.** The developer with an agent writes `openspec/changes/<id>/` — proposal, tasks
-   and a spec delta. Machine: `openspec validate --strict`, `check_refs`. The reviewer approves it
-   in the PR.
+   and a spec delta. A proposal with an unresolved source is a planning artifact only: it cannot add
+   requirements or move to contract/code until the owner closes the decision gate. Machine:
+   `openspec validate --strict`, `check_refs`. The reviewer approves it in the PR.
 3. **Design.** `design/screens/<screen>.html`, `design/state-map.md` («API field → component variant
-   → text») and `design/DESIGN.md` — the developer with a design agent. Machine: `design` with
+   → text») and `design/DESIGN.md` — the developer with a design agent. Every new observable state
+   has a distinct row and text; it must not reuse a visually similar state with a different meaning.
+   Machine: `design` with
    `python3 design/check_contrast.py`; mockups and the audit — `npm run shoot` by hand. The reviewer
    approves it.
 4. **Contract.** `api/openapi.yaml` and the bumped `info.version` — the developer with an agent.
