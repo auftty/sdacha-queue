@@ -130,3 +130,8 @@ authorisation (D-12), multiple courses, delayed opening of booking.
    D-21: the threshold does not apply, but nobody books a slot that has started (`TOO_LATE`).
 5. ~~Does an active booking whose slot has already started block a new booking for the assignment?~~
    Closed by decision D-19: it does not.
+6. **Temporary registration closure is unresolved.** REG-QUEUE-2 §2.4–2.5 defines immediate opening
+   and cancellation, but not a reversible closure with a reason. The owner must decide whether this
+   needs a new reglament clause, who may close and reopen a window, what happens to existing active
+   bookings and attendance, whether a running window may be closed, and how the reason and distinct
+   API/UI state are exposed. Until then, this scenario is not ready for a spec delta or code.

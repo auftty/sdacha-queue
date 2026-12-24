@@ -8,8 +8,8 @@ template wording are recognised.
 Rules:
 * a feature (the enhancement label or a «[feature]» title) must have an Acceptance criteria
   section with at least one «Given … When … Then …» scenario;
-* a feature references a reglament clause (§N.M) or explicitly says «requires a reglament change»;
-* §N.M references are checked against the edition in force;
+* a feature references a reglament clause (§N.M), an owner decision (D-NN), or explicitly says «requires a reglament change»;
+* §N.M and D-NN references are checked against the active sources;
 * a bug must have Steps and Expected / Actual sections.
 """
 from __future__ import annotations
@@ -24,9 +24,15 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.reglament import active_text, points as reg_points  # noqa: E402
 
+DECISIONS = ROOT / "docs" / "product" / "owner-decisions.md"
+
 
 def points() -> set[str]:
     return {p for p in reg_points(active_text()[1]) if "." in p}
+
+
+def decisions() -> set[str]:
+    return set(re.findall(r"\bD-\d+\b", DECISIONS.read_text(encoding="utf-8")))
 
 
 def main() -> None:
@@ -57,18 +63,26 @@ def main() -> None:
             notes.append("No acceptance criteria in the «Given … When … Then …» form — the task cannot be verified.")
             add.add("needs-acceptance-criteria")
         refs = re.findall(r"§\s?(\d+\.\d+)", body)
+        decision_refs = re.findall(r"\b(D-\d+)\b", body)
         low = body.lower()
         proposes_change = ("requires a reglament change" in low
                            or "requires a regulation change" in low)
         bad = [r for r in refs if r not in points()]
+        bad_decisions = [r for r in decision_refs if r not in decisions()]
         if bad and not proposes_change:
             notes.append("References to missing reglament clauses: " + ", ".join(f"§{r}" for r in bad))
+            add.add("needs-reglament-change")
         elif bad:
             # The issue proposes a new clause — a missing number is expected, not the author's error.
             notes.append("Proposed clauses (absent from the edition in force): " + ", ".join(f"§{r}" for r in bad)
                          + ". An owner decision is needed.")
-        if not refs and not proposes_change:
-            notes.append("No reference to a reglament clause and no «requires a reglament change» mark.")
+            add.add("needs-reglament-change")
+        if bad_decisions:
+            notes.append("References to missing owner decisions: " + ", ".join(bad_decisions))
+            add.add("needs-owner-decision")
+        if not refs and not decision_refs and not proposes_change:
+            notes.append("No reference to a reglament clause or owner decision, and no «requires a reglament change» mark.")
+            add.add("needs-reglament-change")
         if proposes_change:
             add.add("needs-reglament-change")
     elif kind == "bug":

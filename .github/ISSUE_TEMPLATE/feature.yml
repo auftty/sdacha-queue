@@ -19,9 +19,17 @@ body:
   - type: textarea
     id: reglament
     attributes:
-      label: Reglament basis
-      description: The §N.M clauses the behaviour rests on. If there is no such rule — write «requires a reglament change» and propose the wording of the clause.
-      placeholder: "§3.2, §4.1  — or —  requires a reglament change: «3.6. …»"
+      label: Reglament or decision basis
+      description: The §N.M clauses or D-NN owner decisions the behaviour rests on. If there is no such source — write «requires a reglament change»; do not fill the gap with an assumption.
+      placeholder: "§3.2, D-04  — or —  requires a reglament change: «3.6. …»"
+    validations:
+      required: true
+  - type: textarea
+    id: open_decisions
+    attributes:
+      label: Open decisions
+      description: List unresolved product questions (permissions, state transitions, existing bookings, reason visibility/lifetime, API errors) or write «None». The owner must close these before specification.
+      placeholder: "- Who can perform the action?\n- What happens to existing bookings?\n- None"
     validations:
       required: true
   - type: textarea
@@ -40,6 +48,14 @@ body:
     attributes:
       label: Expected in the contract
       description: Which operations, fields and error codes will appear or change. This is not a decision, but what the work will be checked against.
+  - type: textarea
+    id: state_matrix
+    attributes:
+      label: State-transition matrix
+      description: For a new observable state, list actor, current state, action, next state, API data/refusal and existing bookings. Write «not applicable» if the feature adds no state.
+      placeholder: "Actor → current state → action → next state → API/refusal → existing bookings"
+    validations:
+      required: true
   - type: textarea
     id: out
     attributes:

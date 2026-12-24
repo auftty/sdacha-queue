@@ -108,6 +108,32 @@ def test_context__reg_points_include_conditions_until_next_clause_or_section():
     assert "## §2." not in points["1.2"]
 
 
+def test_context__owner_decision_excerpt_is_selected_by_reference():
+    text = ai_context.decision_excerpt(["D-20"])
+    assert "**D-20." in text
+    assert "**D-19." not in text
+
+
+def test_triage__feature_without_a_norm_gets_a_reglament_gate(tmp_path):
+    issue = tmp_path / "issue.json"
+    out = tmp_path / "triage.json"
+    issue.write_text(
+        json.dumps(
+            {
+                "title": "[feature] temporary closure",
+                "body": "### Acceptance criteria\nGiven a window When closed Then booking is refused",
+                "labels": ["enhancement"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    proc = run(str(ROOT / "tools" / "ai" / "triage_check.py"), str(issue), "--out", str(out))
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    result = json.loads(out.read_text(encoding="utf-8"))
+    assert "needs-reglament-change" in result["add_labels"]
+    assert "ready-for-review" not in result["add_labels"]
+
+
 def test_render_review__findings_are_sequential_blocks_not_a_table():
     rendered = llm_step.render_review(
         {
@@ -172,7 +198,14 @@ def test_mcp__ping_and_resource_list():
     assert server.handle({"jsonrpc": "2.0", "id": 1, "method": "ping"})["result"] == {}
     listed = server.handle({"jsonrpc": "2.0", "id": 2, "method": "resources/list"})
     uris = {r["uri"] for r in listed["result"]["resources"]}
-    assert {"contract://openapi", "reglament://REG-QUEUE-2", "skill://rule-change"} <= uris
+    assert {
+        "contract://openapi",
+        "reglament://REG-QUEUE-2",
+        "skill://rule-change",
+        "product://PRD",
+        "product://owner-decisions",
+        "design://state-map",
+    } <= uris
 
 
 def test_mcp__draft_reglament_and_foreign_protocol_version_are_rejected():

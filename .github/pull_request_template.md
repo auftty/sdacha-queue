@@ -9,8 +9,12 @@
 ## Spec change
 
 - OpenSpec change: `openspec/changes/<id>/` (or «behaviour does not change»)
+- Source of rule: <!-- active reglament §N.M or owner decision D-NN; unresolved source blocks implementation -->
+- Open decisions: <!-- resolved, or list the owner decision that is still blocking this PR -->
+- State-transition matrix: <!-- actor → current state → action → next state → API/refusal → existing bookings; «not applicable» -->
 - Contract `api/openapi.yaml`: <!-- fields, codes, version; «unchanged» -->
 - Generated code regenerated: <!-- backend/scripts/gen.sh, the frontend client -->
+- Design state map: <!-- every new observable API state has a distinct row; «unchanged» -->
 
 ## How it was verified
 

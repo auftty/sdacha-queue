@@ -123,6 +123,15 @@ Until items 1–2 are decided, the frontend does **not** show closed/late in adv
 free, and the refusal arrives as `409 TOO_LATE` and is shown by a banner from section 4. That works,
 but it is the worst option for the user.
 
+### Pending product state: temporary registration closure
+
+The active contract has no state for a window whose registration is temporarily closed. Do not reuse
+`Window.status = cancelled`, `taken`, `TOO_LATE`, `NO_SHOW_LIMIT` or another existing row: those
+states have different meanings and actions. Before this scenario is implemented, the owner must
+choose the rule and API representation. The approved change must add distinct rows for the window
+header, its slots, the reason text and the refusal banner, plus scenarios proving that existing
+bookings and a reopened window follow the decided rules.
+
 ## 6. Loading data
 
 While there is no response, the surface shows loading rather than emptiness: for a student a skeleton
