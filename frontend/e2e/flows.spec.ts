@@ -84,6 +84,52 @@ test("student: booking, «already booked for the assignment» refusal, cancellat
   await page.screenshot({ path: `${SHOTS}/student-after-cancel.png`, fullPage: true, animations: "disabled" });
 });
 
+test("student: bookable-only switch uses the server response and retains an empty window", async ({ page, request }) => {
+  const bookable = await asTeacher(request, "/api/windows", {
+    startsAt: "2026-12-04T12:00:00Z",
+    endsAt: "2026-12-04T13:00:00Z",
+    slotMinutes: 15,
+    hostId: "u-as-1",
+  });
+  for (const [i, assignmentId] of ["hw-1", "hw-2"].entries()) {
+    const r = await request.post(`${API}/api/bookings`, {
+      data: { slotId: bookable.slots[i].id, assignmentId },
+      headers: { "X-User-Id": "u-st-2" },
+    });
+    expect(r.ok()).toBeTruthy();
+  }
+  const tooLate = await asTeacher(request, "/api/windows", {
+    startsAt: "2026-12-03T11:00:00Z",
+    endsAt: "2026-12-03T12:00:00Z",
+    slotMinutes: 15,
+    hostId: "u-as-1",
+  });
+
+  const initialResponse = page.waitForResponse((r) => r.url().includes("/api/windows?"));
+  await login(page, "Anna Smirnova");
+  const initial = await initialResponse;
+  expect(new URL(initial.url()).searchParams.has("onlyBookable")).toBe(false);
+
+  const filter = page.getByRole("switch", { name: /Bookable only/ });
+  await expect(filter).not.toBeChecked();
+  const bookableCard = page.getByTestId(`window-${bookable.id}`);
+  const lateCard = page.getByTestId(`window-${tooLate.id}`);
+  await expect(bookableCard.locator("[data-testid^='slot-']")).toHaveCount(4);
+  await expect(lateCard.locator("[data-testid^='slot-']")).toHaveCount(4);
+
+  const filteredResponse = page.waitForResponse(
+    (r) => r.url().includes("/api/windows?") && new URL(r.url()).searchParams.get("onlyBookable") === "true",
+  );
+  await filter.check();
+  await filteredResponse;
+  await expect(filter).toBeChecked();
+  await expect(bookableCard.locator("[data-testid^='slot-']")).toHaveCount(2);
+  await expect(bookableCard.locator("[data-variant='free']")).toHaveCount(2);
+  await expect(lateCard).toBeVisible();
+  await expect(lateCard.locator("[data-testid^='slot-']")).toHaveCount(0);
+  await expect(lateCard).toContainText("No bookable slots in this window. Turn off “Bookable only” to see all slots.");
+});
+
 test("teacher: marking a no-show in the day schedule", async ({ page, request }) => {
   // The "today" window 13:00–14:00 MSK with three bookings — from the backend demo data (app/db.py seed_demo):
   // the bookings were made in the morning. Nobody books a started slot retroactively (D-21).

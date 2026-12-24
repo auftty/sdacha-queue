@@ -14,6 +14,7 @@ interface Props {
 /** The student screen — design/screens/student.html. Data comes from the API only. */
 export function Student({ me, users, assignments, onServerTime }: Props) {
   const [windows, setWindows] = useState<Window[]>([]);
+  const [onlyBookable, setOnlyBookable] = useState(false);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [serverNow, setServerNow] = useState<Date | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -42,7 +43,9 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
         return;
       }
       const today = msDay(now);
-      const w = await api.GET("/api/windows", { params: { query: { from: today, to: addDays(today, 7) } } });
+      const w = await api.GET("/api/windows", {
+        params: { query: { from: today, to: addDays(today, 7), ...(onlyBookable ? { onlyBookable: true } : {}) } },
+      });
       if (!w.data) {
         setLoadState("error");
         return;
@@ -53,7 +56,7 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
     } catch {
       setLoadState("error");
     }
-  }, [onServerTime]);
+  }, [onServerTime, onlyBookable]);
 
   useEffect(() => {
     // Loading from the server is an external system; setState runs after await, not synchronously.
@@ -171,6 +174,12 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
                     free {w.slots.filter((s) => !s.taken && s.bookable).length} of {w.slots.length}
                   </span>
                 </div>
+                {w.slots.length === 0 && (
+                  <p className="muted" style={{ marginTop: "var(--space-3)" }}>
+                    No bookable slots in this window. Turn off “Bookable only” to see all slots.
+                  </p>
+                )}
+                {w.slots.length > 0 && (
                 <fieldset className="slot-grid">
                   <legend className="visually-hidden">
                     Slots of the {fmtDay(w.startsAt)} window, {fmtTime(w.startsAt)}–{fmtTime(w.endsAt)}
@@ -213,6 +222,7 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
                     <span><i style={{ background: "var(--slot-closed-bg)", boxShadow: "inset 0 0 0 1px var(--border)" }} />Less than 2 hours to the start</span>
                   </div>
                 </fieldset>
+                )}
               </section>
             ),
           )}
@@ -228,6 +238,23 @@ export function Student({ me, users, assignments, onServerTime }: Props) {
             }}
           >
             <h2 id="form-title" className="panel__title">New booking</h2>
+            <div>
+              <label className="btn btn--secondary btn--block">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={onlyBookable}
+                  onChange={(e) => setOnlyBookable(e.target.checked)}
+                  aria-describedby="bookable-only-hint"
+                  style={{ width: "var(--space-6)", height: "var(--space-6)" }}
+                />
+                Bookable only
+                <span className="small">{onlyBookable ? "On" : "Off"}</span>
+              </label>
+              <p id="bookable-only-hint" className="small muted" style={{ marginTop: "var(--space-1)" }}>
+                Show only slots you can book now.
+              </p>
+            </div>
             {formBanner && (
               <Banner view={formBanner.view} id="booking-error">
                 {formBanner.view.retry && (

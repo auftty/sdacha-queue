@@ -10,6 +10,20 @@ MSK time; the API uses UTC. `{…}` — a value substituted from the data.
 
 ## 1. Slots (`GET /api/windows` → `Window.slots[]`)
 
+- The **Bookable only** switch is the first control in the **New booking** panel, directly under its
+  heading. It is a native checkbox with `role="switch"` inside the existing full-width `Button`;
+  the label is “Bookable only”, the state text is “Off” or “On”, and the hint is “Show only slots
+  you can book now.” Tab reaches the checkbox, Space toggles it, and the existing focus ring applies.
+- Switch **off** (the initial state) — the existing `Button.secondary` variant: surface background,
+  visible border, unchecked checkbox and “Off”. The request omits `onlyBookable`; all returned slots
+  are shown. The setting is not persisted between sessions.
+- Switch **on** — the same `Button.secondary` variant, with a checked checkbox and “On”; the native
+  control and state text distinguish it from off without competing with the primary booking action.
+  The client requests `onlyBookable=true` and renders the returned windows without filtering or
+  calculating `bookable` itself. Turning the switch off restores the unfiltered server response.
+- `Window.status = open`, the filtered response has `slots = []` — the window panel and its
+  `WindowHeader` remain visible; no grid or legend is shown. Muted text: “No bookable slots in this
+  window. Turn off “Bookable only” to see all slots.” This is distinct from the empty week below.
 - `Window.status = cancelled` — the whole `WindowHeader` in the `cancelled` variant, no grid is shown;
   caption “Window cancelled” and the reason from its bookings; no action.
 - `taken = false`, `bookable = true` — variant `free`, caption “Free”, the action is to select
